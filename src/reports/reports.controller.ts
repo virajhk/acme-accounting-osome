@@ -11,15 +11,20 @@ export class ReportsController {
       'accounts.csv': this.reportsService.state('accounts'),
       'yearly.csv': this.reportsService.state('yearly'),
       'fs.csv': this.reportsService.state('fs'),
+      'metrics': this.reportsService.getMetrics(),
     };
   }
 
   @Post()
-  @HttpCode(201)
-  generate() {
-    this.reportsService.accounts();
-    this.reportsService.yearly();
-    this.reportsService.fs();
-    return { message: 'finished' };
+  @HttpCode(202) // Changed from 201 to 202 (Accepted) to indicate async processing
+  async generate() {
+    // Start all processes asynchronously without waiting
+    this.reportsService.generateAsync();
+    
+    return { 
+      message: 'Report generation started',
+      status: 'processing',
+      timestamp: new Date().toISOString()
+    };
   }
 }

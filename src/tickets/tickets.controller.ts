@@ -33,33 +33,123 @@ export class TicketsController {
   async create(@Body() newTicketDto: newTicketDto) {
     const { type, companyId } = newTicketDto;
 
-    const category =
-      type === TicketType.managementReport
-        ? TicketCategory.accounting
-        : TicketCategory.corporate;
+    // Task 1: Check for duplicate registrationAddressChange tickets
+    if (type === TicketType.registrationAddressChange) {
+      const existingTicket = await Ticket.findOne({
+        where: { 
+          companyId, 
+          type: TicketType.registrationAddressChange,
+          status: TicketStatus.open 
+        },
+      });
+      
+      if (existingTicket) {
+        throw new ConflictException(
+          'Company already has an open registrationAddressChange ticket'
+        );
+      }
+    }
 
-    const userRole =
-      type === TicketType.managementReport
-        ? UserRole.accountant
-        : UserRole.corporateSecretary;
+    // Determine category based on ticket type
+    let category: TicketCategory;
+    let userRole: UserRole;
 
+    if (type === TicketType.managementReport) {
+      category = TicketCategory.accounting;
+      userRole = UserRole.accountant;
+    } else if (type === TicketType.registrationAddressChange) {
+      category = TicketCategory.corporate;
+      userRole = UserRole.corporateSecretary;
+    } else if (type === TicketType.strikeOff) {
+      // Task 2: New strikeOff ticket type
+      category = TicketCategory.management;
+      userRole = UserRole.director;
+    } else {
+      throw new ConflictException(`Unknown ticket type: ${type}`);
+    }
+
+    // Find assignees with the required role
     const assignees = await User.findAll({
       where: { companyId, role: userRole },
       order: [['createdAt', 'DESC']],
     });
 
-    if (!assignees.length)
-      throw new ConflictException(
-        `Cannot find user with role ${userRole} to create a ticket`,
+    let assignee: User | null = null;
+
+    if (type === TicketType.managementReport) {
+      // For managementReport: take most recent accountant, error if none
+      if (!assignees.length) {
+        throw new ConflictException(
+          `Cannot find user with role ${userRole} to create a ticket`,
+        );
+      }
+      assignee = assignees[0];
+    } else if (type === TicketType.registrationAddressChange) {
+      // Task 1: For registrationAddressChange: try corporate secretary, fallback to director
+      if (assignees.length > 1) {
+        throw new ConflictException(
+          `Multiple users with role ${userRole}. Cannot create a ticket`,
+        );
+      }
+      
+      if (assignees.length === 1) {
+        assignee = assignees[0];
+      } else {
+        // Fallback to director if no corporate secretary
+        const directors = await User.findAll({
+          where: { companyId, role: UserRole.director },
+          order: [['createdAt', 'DESC']],
+        });
+        
+        if (directors.length === 0) {
+          throw new ConflictException(
+            `Cannot find user with role ${userRole} or director to create a ticket`,
+          );
+        }
+        
+        if (directors.length > 1) {
+          throw new ConflictException(
+            `Multiple directors found. Cannot create a ticket`,
+          );
+        }
+        
+        assignee = directors[0];
+      }
+    } else if (type === TicketType.strikeOff) {
+      // Task 2: For strikeOff: assign to director, error if multiple
+      if (!assignees.length) {
+        throw new ConflictException(
+          `Cannot find user with role ${userRole} to create a ticket`,
+        );
+      }
+      
+      if (assignees.length > 1) {
+        throw new ConflictException(
+          `Multiple users with role ${userRole}. Cannot create a ticket`,
+        );
+      }
+      
+      assignee = assignees[0];
+    }
+
+    if (!assignee) {
+      throw new ConflictException('No suitable assignee found');
+    }
+
+    // Task 2: For strikeOff tickets, resolve all other active tickets in the company
+    if (type === TicketType.strikeOff) {
+      await Ticket.update(
+        { status: TicketStatus.resolved },
+        { 
+          where: { 
+            companyId, 
+            status: TicketStatus.open 
+          } 
+        }
       );
+    }
 
-    if (userRole === UserRole.corporateSecretary && assignees.length > 1)
-      throw new ConflictException(
-        `Multiple users with role ${userRole}. Cannot create a ticket`,
-      );
-
-    const assignee = assignees[0];
-
+    // Create the new ticket
     const ticket = await Ticket.create({
       companyId,
       assigneeId: assignee.id,
