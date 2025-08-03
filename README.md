@@ -1,189 +1,288 @@
-# ACME ACCOUNTING
+# ACME Accounting API
 
-Welcome to ACME acounting, this codebase serves as a way for you to
-know how we at OSOME work and how you work through challenges while
-adopting an existing codebase.
+A robust Node.js API built with NestJS for managing accounting tickets and generating reports. This application follows enterprise-grade best practices for scalability, security, and maintainability.
 
----
+## 🚀 Features
 
-There are 3 tasks that you need to do to complete this task, all of them 
-must be done for you to move forward.
+- **Ticket Management**: Create and manage different types of accounting tickets
+- **Report Generation**: Async report processing with real-time status monitoring
+- **Health Monitoring**: Comprehensive health checks for database, filesystem, and memory
+- **API Documentation**: Interactive Swagger/OpenAPI documentation
+- **Security**: Helmet, CORS, rate limiting, and input validation
+- **Performance**: Compression, connection pooling, and optimized queries
+- **Monitoring**: Structured logging and request tracing
+- **Production Ready**: Docker support with multi-stage builds
 
-Keep things elegant, but as simple as possible.
+## 🛠 Tech Stack
 
-If there are any issues, contact your hiring representative and they 
-will clarify it with you.
+- **Framework**: NestJS with TypeScript
+- **Database**: PostgreSQL with Sequelize ORM
+- **Documentation**: Swagger/OpenAPI
+- **Validation**: class-validator and class-transformer
+- **Security**: Helmet, CORS, rate limiting
+- **Testing**: Jest with coverage reporting
+- **Containerization**: Docker with multi-stage builds
+- **Process Management**: PM2 support
 
-If you are to use AI/LLM, **DISCLOSE** where and how you used it.
+## 📋 Prerequisites
 
-## Context
+- Node.js >= 18.0.0
+- npm >= 8.0.0
+- PostgreSQL >= 12
+- Docker (optional)
 
-We have `companies`, companies have `users`.
+## 🔧 Installation
 
-Every user has a `role`, which defines what this user does in the 
-company. There might be multiple users with the same role.
+### Local Development
 
-We create `tickets` in a company and assign them to users.
-
-Every ticket has
-1. Type - defines the work that should be done by the user
-2. Single assignee - the user
-3. Category - every type is under a particular category
-4. Status - open or resolved
-
-**Endpoints**
-
-- `GET  api/v1/tickets`    - returns all tickets in the system. Without 
-                             pagination. This is only for creating logic 
-                             testing.
-- `POST api/v1/tickets`    - creates a ticket. It accepts `type` and `companyId`
-- `GET  api/v1/report`     - starts the processing of existing data and
-                             builds a report.        
-
-**Ticket Creation Rules**
-
-If a ticket type is `managementReport`, then the ticket category 
-should be `accounting`. The assignee is a user with the role = `Accountant`. 
-If there are multiple accountants in the company, 
-take the most recently created one.
-
-If a ticket type is `registrationAddressChange`, then the ticket category 
-should be `Corporate`. Assignee is a user with the role `Corporate secretary`. 
-If there are multiple secretaries, throw an error.
-
-If we cannot find an assignee with the required role, throw an error.
-
-## Tasks
-
-Before working on tasks please clone the repo to your own GitHub account
-
-When done commit the changes and create a PR for the changes in YOUR OWN
-repository. Send us a link for review.
-
-### 1. Change requests
-
-This service is old, new business requirements have come in and it
-requires us to change the internals of the service.
-
-Let's generate with fixing the behaviour of the service.
-
-**Instructions**
-
-1. When creating a `registrationAddressChange` ticket, if the company 
-   already has a ticket with this type, throw a duplication error.
-2. Add a new `Director` user role. If we create a `registrationAddressChange`
-   ticket, and we cannot find a corporate secretary, assign it to the `Director`. 
-   If there are multiple directors, throw an error.
-
-### 2. New ticket
-
-It seems that companies are closing down more than usual, we never considered
-this case before. Maybe it's time to add another type of ticket.
-
-**Instructions**
-
-1. Create New Ticket Type
-   ```
-   {
-       "type": "strikeOff",
-       "Category": "Management",
-       "Assignee": "Director"
-   }
+1. **Clone the repository**
+   ```bash
+   git clone <repository-url>
+   cd acme-accounting
    ```
 
-**Side Effects**
-- If there are multiple directors, throw an error.
-- Resolve all other active tickets in this company (we do not need 
-  them anymore as we are closing down the company).
+2. **Install dependencies**
+   ```bash
+   npm install
+   ```
 
-### 3. Optimize
+3. **Setup environment variables**
+   ```bash
+   cp .env.example .env
+   # Edit .env with your configuration
+   ```
 
-ACME processes tons of data every day. It is essential for us that we
-make sure that our internal processes and data are provided accurately
-and on time.
+4. **Start PostgreSQL**
+   ```bash
+   docker-compose up postgres -d
+   ```
 
-We have a legacy service that processes data for us, but it takes a long
-time to get the results. Maybe this is a good time to refactor the code.
+5. **Run database migrations**
+   ```bash
+   npm run migrate
+   ```
 
-**Instructions**
+6. **Start the application**
+   ```bash
+   npm run start  # Development with watch mode
+   npm run start:debug  # Debug mode
+   npm run start:prod  # Production mode
+   ```
 
-1. Optimize the endpoint so that the time it takes to finish an action
-   is marginally faster.
-2. The endpoint should not hold the connection of the client while processing
-   the data in the background.
-3. We are looking for performance, not accuracy. If you see numbers not 
-   tallying correctly in the report, you may skip it.
+### Docker Development
 
-**Acceptance**
+```bash
+# Start all services (app + database)
+docker-compose up
 
-1. The endpoint should be respond faster than the existing implementation
-2. Documents should process in the background and the client should be able
-   to check the status of the processing.
-3. Metrics should be recorded for discussion.
-
-## Stretch Tasks
-
-There are common principles in the repository that are intentionally 
-left out and not covered by the base tasks given above. These are common 
-best-practice tasks that you can make in any node project. 
-
-Doing more than what is given above will be plus points and will be
-considered in our code review session.
-
-Here are some of the topics you can consider:
-
-- [ ]  Code Quality
-- [ ]  Fixing Subtle Errors
-- [ ]  Using Tests
-- [ ]  Performance Considerations
-
-# Project setup and run
-
-1. NPM
-```sh
-$ nvm use
-$ npm install
+# Production deployment
+npm run docker:prod:build
 ```
 
-2. Run the DB container
-```sh
-docker-compose up -d
+## 🌐 API Endpoints
+
+### Base URL
+- **Development**: `http://localhost:3000`
+- **API Documentation**: `http://localhost:3000/api/docs`
+
+### Core Endpoints
+
+#### Tickets
+- `GET /api/v1/tickets` - List all tickets
+- `POST /api/v1/tickets` - Create a new ticket
+
+#### Reports
+- `GET /api/v1/reports` - Get report status and metrics
+- `POST /api/v1/reports` - Start report generation
+
+#### Health Check
+- `GET /api/v1/healthcheck` - Application health status
+
+## 📝 Environment Variables
+
+Create a `.env` file based on `.env.example`:
+
+```env
+# Application
+NODE_ENV=development
+PORT=3000
+LOG_LEVEL=info
+
+# Database
+DB_HOST=localhost
+DB_PORT=5590
+DB_USERNAME=user
+DB_PASSWORD=password
+DB_NAME=task-dev
+
+# Security
+CORS_ORIGINS=http://localhost:3000,http://localhost:3001
+
+# Reports
+REPORTS_TMP_DIR=tmp
+REPORTS_OUTPUT_DIR=out
+MAX_CONCURRENT_REPORTS=3
 ```
 
-3. Run migrations
-```sh
-npm run db:migrate
+## 🧪 Testing
+
+```bash
+# Run tests
+npm run test
+
+# Run tests with coverage
+npm run test:cov
+
+# Run e2e tests
+npm run test:e2e
+
+# Watch mode
+npm run test:watch
 ```
 
-4. Start the server
-```sh
-npm start
+## 🛡 Security Features
+
+- **Helmet**: Security headers protection
+- **CORS**: Cross-origin resource sharing configuration
+- **Rate Limiting**: Request throttling (100 requests per 15 minutes)
+- **Input Validation**: Request payload validation and sanitization
+- **Error Handling**: Secure error responses without sensitive data exposure
+- **Docker Security**: Non-root user, minimal base image
+
+## 📊 Performance Optimizations
+
+- **Compression**: Response compression with gzip
+- **Connection Pooling**: Database connection optimization
+- **Async Processing**: Non-blocking report generation
+- **Logging**: Structured logging with performance metrics
+- **Memory Management**: Health monitoring and cleanup
+
+## 🐳 Docker Deployment
+
+### Development
+```bash
+docker-compose up
 ```
 
-5. Go to http://localhost:3000/api/v1/healthcheck 🍾
+### Production
+```bash
+# Using production compose file
+docker-compose -f docker-compose.prod.yml up --build
+
+# Or using npm scripts
+npm run docker:prod:build
+```
+
+### Docker Images
+- **Multi-stage builds** for optimized production images
+- **Non-root user** for security
+- **Health checks** for container orchestration
+- **Signal handling** with dumb-init
+
+## 📈 Monitoring & Observability
+
+### Health Checks
+The application provides comprehensive health monitoring:
+- Database connectivity and response time
+- Filesystem accessibility
+- Memory usage statistics
+- Application uptime and version
+
+### Logging
+- Structured JSON logging in production
+- Request/response logging with timing
+- Error tracking with stack traces
+- Security event logging
+
+### Metrics
+- Report generation metrics
+- API response times
+- Database performance
+- Memory and CPU usage
+
+## 🗄 Database
+
+### Migrations
+```bash
+# Run migrations
+npm run migrate
+
+# Create new migration
+npm run migrate:create
+
+# Check migration status
+npm run migrate:status
+
+# Rollback migration
+npm run migrate:undo
+```
+
+### Models
+- **Company**: Organization entity
+- **User**: User with roles (accountant, corporateSecretary, director)
+- **Ticket**: Support tickets with status tracking
+
+## 🔄 CI/CD
+
+### Available Scripts
+```bash
+# Development
+npm run start          # Start with watch mode
+npm run start:debug    # Debug mode
+npm run lint           # Lint and fix
+npm run format         # Format code
+npm run type-check     # TypeScript check
 
 # Testing
-We use the integration tests instead of a unit ones for controllers.
-It means we do not mock db requests but perform them on a test db.
+npm run test           # Unit tests
+npm run test:e2e       # End-to-end tests
+npm run test:cov       # Coverage report
 
-To run tests:
+# Production
+npm run build          # Build for production
+npm run start:prod     # Start production build
 
-1.Run the DB container (if you did not before)
-```sh
-docker-compose up -d
+# Docker
+npm run docker:build   # Build Docker image
+npm run docker:prod    # Run production stack
+
+# Database
+npm run migrate        # Run migrations
+npm run db:reset       # Reset database
+
+# Security
+npm run audit:security # Security audit
 ```
 
-2.Create a db
-```sh
-npm run db:create:test
-```
+## 🤝 Contributing
 
-3. Run migrations
-```sh
-npm run db:migrate:test
-```
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
-4. Test
-```sh
-npm test
-```
+### Code Style
+- Follow TypeScript best practices
+- Use Prettier for formatting
+- Follow ESLint rules
+- Write tests for new features
+- Update documentation
+
+## 📄 License
+
+This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+
+## 🔗 Additional Resources
+
+- [NestJS Documentation](https://docs.nestjs.com/)
+- [Sequelize Documentation](https://sequelize.org/)
+- [PostgreSQL Documentation](https://www.postgresql.org/docs/)
+- [Docker Best Practices](https://docs.docker.com/develop/dev-best-practices/)
+
+## 📞 Support
+
+For support and questions:
+- Create an issue in the repository
+- Contact the development team
+- Check the API documentation at `/api/docs`

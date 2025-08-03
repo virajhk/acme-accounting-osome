@@ -1,21 +1,28 @@
 import { Module } from '@nestjs/common';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { SequelizeModule } from '@nestjs/sequelize';
-import { SequelizeModuleOptions } from '@nestjs/sequelize/dist/interfaces/sequelize-options.interface';
 import { Company } from '../db/models/Company';
 import { Ticket } from '../db/models/Ticket';
 import { User } from '../db/models/User';
-import dbConfig from '../db/config/config.json';
-
-const devConfig = dbConfig.development as SequelizeModuleOptions;
-const testConfig = dbConfig.test as SequelizeModuleOptions;
-
-const config = process.env.NODE_ENV === 'test' ? testConfig : devConfig;
 
 @Module({
   imports: [
-    SequelizeModule.forRoot({
-      ...config,
-      models: [Company, User, Ticket],
+    SequelizeModule.forRootAsync({
+      imports: [ConfigModule],
+      inject: [ConfigService],
+      useFactory: (configService: ConfigService) => ({
+        dialect: 'postgres',
+        host: configService.get<string>('database.host'),
+        port: configService.get<number>('database.port'),
+        username: configService.get<string>('database.username'),
+        password: configService.get<string>('database.password'),
+        database: configService.get<string>('database.database'),
+        models: [Company, User, Ticket],
+        logging: configService.get<string>('app.env') === 'development' ? console.log : false,
+        pool: configService.get('database.pool'),
+        autoLoadModels: true,
+        synchronize: false, // Use migrations instead
+      }),
     }),
   ],
 })
